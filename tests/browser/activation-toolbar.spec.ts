@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+declare global {
+  interface Window {
+    toolbarHeights: number[];
+  }
+}
 
 test("React toolbar reads app context and navigates the controlled period and view", async ({
   page,
@@ -75,4 +80,29 @@ test("month overflow selection can measure the anchor before the list closes", a
     "2026-11-03",
   );
   await expect(page.locator(".fc-month-popup")).toHaveCount(0);
+});
+
+test("React toolbar keeps its content and height across full re-renders", async ({
+  page,
+}) => {
+  await page.goto("/examples/react.html");
+  const toolbar = page.locator(".fc-toolbar");
+  await expect(toolbar.getByText("Tue, Nov 3")).toBeVisible();
+  await page.evaluate(() => {
+    const root = document.querySelector(".fc-calendar")!;
+    const heights: number[] = [];
+    new MutationObserver(() => {
+      const bar = root.querySelector<HTMLElement>(".fc-toolbar");
+      heights.push(bar?.querySelector("button") ? bar.offsetHeight : 0);
+    }).observe(root, { childList: true, subtree: true });
+    window.toolbarHeights = heights;
+  });
+  const before = await toolbar.evaluate(
+    (bar) => (bar as HTMLElement).offsetHeight,
+  );
+  await toolbar.getByRole("button", { name: "Week" }).click();
+  await expect(page.locator(".fc-time-column")).toHaveCount(7);
+  const heights = await page.evaluate(() => window.toolbarHeights);
+  expect(heights.length).toBeGreaterThan(0);
+  expect(Math.min(...heights)).toBe(before);
 });

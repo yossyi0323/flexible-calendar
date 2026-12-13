@@ -2,6 +2,8 @@
 
 ## 0.1.0 — Unreleased
 
+- Fix the React adapter's `renderReactToolbar` briefly rendering an empty toolbar on full re-renders, which moved the grid up and back down. Migration: no changes required.
+
 - Add opt-in `timeGridGuides` with midnight-aligned lines, labels or boundary ticks, custom label rendering and theme tokens, including temporary overnight hours. Migration: no changes required; guides are disabled by default.
 
 - Framework-independent TypeScript calendar core and DOM renderer.
