@@ -41,6 +41,9 @@ export function Calendar<E extends CalendarEvent = CalendarEvent>(
   const latest = useRef(props);
   latest.current = props;
   const pendingMounts = useRef<Mount[]>([]);
+  // Reused across full re-renders so the toolbar keeps its portaled content
+  // and height until React commits the next update.
+  const toolbarNode = useRef<HTMLDivElement | null>(null);
   const [mounts, setMounts] = useState<Mount[]>([]);
   function adapterOptions(p: CalendarProps<E>): CalendarOptions<E> {
     const pending = pendingMounts;
@@ -60,7 +63,8 @@ export function Calendar<E extends CalendarEvent = CalendarEvent>(
       ...(p.renderReactToolbar
         ? {
             renderToolbar: (context: ToolbarContext) => {
-              const node = host.current!.ownerDocument.createElement("div");
+              const node = (toolbarNode.current ??=
+                host.current!.ownerDocument.createElement("div"));
               pending.current.push({
                 node,
                 content: p.renderReactToolbar!(context),
