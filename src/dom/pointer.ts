@@ -20,7 +20,10 @@ import { extendOvernightDrag } from "./overnight-drag.js";
 import type { CalendarContext } from "./context.js";
 type Hit = {
   column: Column;
+  /** Nearest step boundary, used while dragging. */
   minute: number;
+  /** Start of the slot under the pointer, used for clicks. */
+  slotMinute: number;
   allDay: boolean;
   node: HTMLElement;
 };
@@ -42,6 +45,8 @@ type Gesture<E extends CalendarEvent> = {
 const DRAG_THRESHOLD = 5;
 const AUTO_SCROLL_EDGE = 40;
 const AUTO_SCROLL_SPEED = 12;
+/** Pointer coordinates can be up to 1px above a fractionally positioned slot line. */
+const SLOT_LINE_TOLERANCE_PX = 1;
 
 export function createPointerController<E extends CalendarEvent>(
   ctx: CalendarContext<E>,
@@ -78,17 +83,17 @@ export function createPointerController<E extends CalendarEvent>(
         ? {}
         : { resourceId: target.dataset.resourceId }),
     };
+    const minuteAt = (pointY: number) =>
+      min() + ((pointY - rect.top) / rect.height) * (endMinute - min());
+    const slotIndex = Math.min(
+      Math.floor((minuteAt(y + SLOT_LINE_TOLERANCE_PX) - min()) / step()),
+      Math.ceil((endMinute - min()) / step()) - 1,
+    );
     return {
       column,
       allDay,
-      minute: allDay
-        ? 0
-        : snapMinute(
-            min() + ((y - rect.top) / rect.height) * (endMinute - min()),
-            step(),
-            min(),
-            endMinute,
-          ),
+      minute: allDay ? 0 : snapMinute(minuteAt(y), step(), min(), endMinute),
+      slotMinute: allDay ? 0 : min() + slotIndex * step(),
       node: target,
     };
   }
@@ -157,8 +162,12 @@ export function createPointerController<E extends CalendarEvent>(
     const { tz, step, max } = ctx;
     const a = g.origin,
       b = g.current;
-    let start = atMinute(a.column.date, a.minute, tz()),
-      end = atMinute(b.column.date, b.minute, tz());
+    let start = atMinute(
+        a.column.date,
+        g.moved ? a.minute : a.slotMinute,
+        tz(),
+      ),
+      end = g.moved ? atMinute(b.column.date, b.minute, tz()) : start;
     if (end < start) [start, end] = [end, start];
     if (a.allDay) end = atMinute(addDays(dateKey(end, tz()), 1), 0, tz());
     else if (+start === +end)

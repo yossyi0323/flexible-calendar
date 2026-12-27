@@ -104,7 +104,7 @@ return (
 
 ## Callbacks
 
-`onSelectSlot(selection)` receives `{ start, end, resourceId?, allDay, action, box? }`. `action` is `click`, `select` or `keyboard`; pointer selections include viewport `box.clientX/clientY` (also `x/y`). Selection belongs to the resource where the gesture started, even when it spans dates. `onSelecting(selection)` may return false to veto selection and marks the drag preview as invalid.
+`onSelectSlot(selection)` receives `{ start, end, resourceId?, allDay, action, box? }`. `action` is `click`, `select` or `keyboard`; pointer selections include viewport `box.clientX/clientY` (also `x/y`). In time views, a click selects the slot under the pointer, while a drag snaps both ends to the nearest `step` boundary. Selection belongs to the resource where the gesture started, even when it spans dates. `onSelecting(selection)` may return false to veto selection and marks the drag preview as invalid.
 
 `onSelectEvent(event, nativeEvent, { date, anchor })` receives the original event, the browser event, and the activated segment. Existing two-argument handlers continue to work. `date` is the first displayed date of that segment in the calendar time zone. `anchor` is its event button, including for keyboard activation or when several columns contain the same event ID. Measure it during the callback, before a render or a month overflow popup closing. `onDoubleClickEvent(event, nativeEvent)` receives a native double-click.
 

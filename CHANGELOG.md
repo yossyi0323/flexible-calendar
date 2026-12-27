@@ -2,6 +2,8 @@
 
 ## 0.1.0 — Unreleased
 
+- Fix clicks in the lower half of a time slot selecting the following slot. A click now selects the slot under the pointer; dragging still snaps to the nearest boundary. Migration: no changes required.
+
 - Fix the React adapter's `renderReactToolbar` briefly rendering an empty toolbar on full re-renders, which moved the grid up and back down. Migration: no changes required.
 
 - Add opt-in `timeGridGuides` with midnight-aligned lines, labels or boundary ticks, custom label rendering and theme tokens, including temporary overnight hours. Migration: no changes required; guides are disabled by default.
