@@ -103,17 +103,58 @@ test("a small pointer movement across a boundary keeps the pressed slot", async 
   });
 });
 
-for (const { from, to, start, durationMinutes } of [
+test("a click selects the pressed slot when drags snap to the nearest boundary", async ({
+  page,
+}) => {
+  await setup(page, { dragSelection: "nearest" });
+  const p = await point(page, 1250);
+  await page.mouse.click(p.x, p.y);
+  expect(await lastSelection(page)).toEqual({
+    start: 1230,
+    durationMinutes: 30,
+    action: "click",
+  });
+});
+
+for (const { dragSelection, from, to, start, durationMinutes } of [
   { from: 1250, to: 1310, start: 1230, durationMinutes: 90 },
+  {
+    dragSelection: "touched",
+    from: 1250,
+    to: 1310,
+    start: 1230,
+    durationMinutes: 90,
+  },
   { from: 1310, to: 1250, start: 1230, durationMinutes: 90 },
   { from: 1235, to: 1255, start: 1230, durationMinutes: 30 },
   { from: 1230, to: 1290, start: 1230, durationMinutes: 60 },
   { from: 1290, to: 1230, start: 1230, durationMinutes: 60 },
+  {
+    dragSelection: "nearest",
+    from: 1250,
+    to: 1310,
+    start: 1260,
+    durationMinutes: 60,
+  },
+  {
+    dragSelection: "nearest",
+    from: 1310,
+    to: 1250,
+    start: 1260,
+    durationMinutes: 60,
+  },
+  {
+    dragSelection: "nearest",
+    from: 1250,
+    to: 1265,
+    start: 1260,
+    durationMinutes: 30,
+  },
 ])
-  test(`a drag from minute ${from} to ${to} selects every touched slot`, async ({
+  test(`dragSelection ${dragSelection ?? "default"}: a drag from minute ${from} to ${to} selects ${durationMinutes} minutes from ${start}`, async ({
     page,
   }) => {
-    await setup(page);
+    await setup(page, dragSelection ? { dragSelection } : {});
     const origin = await point(page, from);
     const { height } = (await page.locator(".fc-time-column").boundingBox())!;
     await page.mouse.move(origin.x, origin.y);

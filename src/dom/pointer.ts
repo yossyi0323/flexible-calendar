@@ -20,7 +20,7 @@ import { extendOvernightDrag } from "./overnight-drag.js";
 import type { CalendarContext } from "./context.js";
 type Hit = {
   column: Column;
-  /** Nearest step boundary, used to move and resize events. */
+  /** Nearest step boundary, used to move and resize events and by `dragSelection: "nearest"`. */
   minute: number;
   /** Bounds of the slot under the pointer, used to select slots. Equal on a slot line. */
   slot: { start: number; end: number };
@@ -170,16 +170,19 @@ export function createPointerController<E extends CalendarEvent>(
     }
   }
   function selectionFrom(g: Gesture<E>): SlotSelection {
-    const { tz, step, max } = ctx;
+    const { options, tz, step, max } = ctx;
     const a = g.origin,
       // A press that never became a drag keeps the pressed slot.
       b = g.moved ? g.current : a;
-    // Include every slot the pointer touched, whichever way it was dragged.
+    const snapToNearest = g.moved && options.dragSelection === "nearest";
+    const boundsOf = (hit: Hit) =>
+      snapToNearest ? { start: hit.minute, end: hit.minute } : hit.slot;
+    // Span both hits, whichever way the pointer was dragged.
     const starts = [a, b].map(
-      (hit) => +atMinute(hit.column.date, hit.slot.start, tz()),
+      (hit) => +atMinute(hit.column.date, boundsOf(hit).start, tz()),
     );
     const ends = [a, b].map(
-      (hit) => +atMinute(hit.column.date, hit.slot.end, tz()),
+      (hit) => +atMinute(hit.column.date, boundsOf(hit).end, tz()),
     );
     const start = new Date(Math.min(...starts));
     let end = new Date(Math.max(...ends));

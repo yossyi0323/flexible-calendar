@@ -64,7 +64,7 @@ When resources are present, time views show events whose resource ID matches the
 - **Appearance:** `theme: 'light' | 'dark' | 'auto'`, `direction: 'ltr' | 'rtl'`, `messages`, `selectedEventId`, `backgroundEvents`, `now`.
 - **Formatting:** `formats.time(date)`, `formats.day(date)`, `formats.period(start, exclusiveEnd, view)` override default Intl labels.
 - **Layout:** `dayLayoutAlgorithm` accepts `no-overlap` (default), `overlap`, or a function from clipped segments to normalized positions.
-- **Controls:** `toolbar` (true), `renderToolbar(context)`, `views` (all built-in views), `selectable` (true), `editable` (true), `resizable` (true), `touchSelection` (false).
+- **Controls:** `toolbar` (true), `renderToolbar(context)`, `views` (all built-in views), `selectable` (true), `editable` (true), `resizable` (true), `touchSelection` (false), `dragSelection` (`"touched"`, or `"nearest"`; see [Callbacks](#callbacks)).
 - **Rendering:** `renderEvent(event, { view, date })`, `renderColumnHeader(column)` return text or a caller-created DOM node. Text is never interpreted as HTML. Nodes are trusted application content; do not interpolate untrusted HTML.
 - **Styling:** `eventStyle(event)`, `columnStyle(column)`, `dayStyle(dateKey)` return `{ className?, style? }`. Column styling can supply a date-specific gradient without querying private DOM structure.
 - **Lifecycle:** `onBeforeRender({ partial })`, `onRender` let integrations clean up and attach custom content. When `partial` is true, unaffected nodes remain mounted; only dispose content whose nodes were removed. Month popup changes also notify `onRender`. Do not synchronously update calendar options from these hooks; that would trigger recursive rendering.
@@ -104,7 +104,7 @@ return (
 
 ## Callbacks
 
-`onSelectSlot(selection)` receives `{ start, end, resourceId?, allDay, action, box? }`. `action` is `click`, `select` or `keyboard`; pointer selections include viewport `box.clientX/clientY` (also `x/y`). In time views, a click selects the slot under the pointer and a drag selects every slot it touches. Selection belongs to the resource where the gesture started, even when it spans dates. `onSelecting(selection)` may return false to veto selection and marks the drag preview as invalid.
+`onSelectSlot(selection)` receives `{ start, end, resourceId?, allDay, action, box? }`. `action` is `click`, `select` or `keyboard`; pointer selections include viewport `box.clientX/clientY` (also `x/y`). In time views, a click selects the slot under the pointer. A drag selects every slot it touches by default; with `dragSelection: "nearest"`, both ends snap to the nearest `step` boundary instead. With 30-minute steps, dragging from 20:50 to 21:50 selects 20:30–22:00 by default and 21:00–22:00 with `"nearest"`. The drag preview shows the same range. Selection belongs to the resource where the gesture started, even when it spans dates. `onSelecting(selection)` may return false to veto selection and marks the drag preview as invalid.
 
 `onSelectEvent(event, nativeEvent, { date, anchor })` receives the original event, the browser event, and the activated segment. Existing two-argument handlers continue to work. `date` is the first displayed date of that segment in the calendar time zone. `anchor` is its event button, including for keyboard activation or when several columns contain the same event ID. Measure it during the callback, before a render or a month overflow popup closing. `onDoubleClickEvent(event, nativeEvent)` receives a native double-click.
 
