@@ -101,6 +101,11 @@ export interface CalendarOptions<
   selectable?: boolean;
   /** Enable blank-area touch dragging; false keeps native touch scrolling and tap-to-select. */
   touchSelection?: boolean;
+  /**
+   * How dragging over empty time slots picks the range: every slot the pointer
+   * touched (`touched`, default) or the nearest `step` boundaries (`nearest`).
+   */
+  dragSelection?: "touched" | "nearest";
   editable?: boolean;
   resizable?: boolean;
   selectedEventId?: string | null;
