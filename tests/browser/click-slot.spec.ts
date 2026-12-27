@@ -103,18 +103,30 @@ test("a small pointer movement across a boundary keeps the pressed slot", async 
   });
 });
 
-test("dragging still snaps both ends to the nearest boundary", async ({
-  page,
-}) => {
-  await setup(page);
-  const from = await point(page, 1250);
-  await page.mouse.move(from.x, from.y);
-  await page.mouse.down();
-  await page.mouse.move(from.x, from.y + 64, { steps: 4 });
-  await page.mouse.up();
-  expect(await lastSelection(page)).toEqual({
-    start: 1260,
-    durationMinutes: 60,
-    action: "select",
+for (const { from, to, start, durationMinutes } of [
+  { from: 1250, to: 1310, start: 1230, durationMinutes: 90 },
+  { from: 1310, to: 1250, start: 1230, durationMinutes: 90 },
+  { from: 1235, to: 1255, start: 1230, durationMinutes: 30 },
+  { from: 1230, to: 1290, start: 1230, durationMinutes: 60 },
+  { from: 1290, to: 1230, start: 1230, durationMinutes: 60 },
+])
+  test(`a drag from minute ${from} to ${to} selects every touched slot`, async ({
+    page,
+  }) => {
+    await setup(page);
+    const origin = await point(page, from);
+    const { height } = (await page.locator(".fc-time-column").boundingBox())!;
+    await page.mouse.move(origin.x, origin.y);
+    await page.mouse.down();
+    await page.mouse.move(origin.x, origin.y + ((to - from) / 1440) * height, {
+      steps: 4,
+    });
+    const preview = await page.locator(".fc-preview").boundingBox();
+    expect(preview!.height).toBeCloseTo((durationMinutes / 1440) * height, 0);
+    await page.mouse.up();
+    expect(await lastSelection(page)).toEqual({
+      start,
+      durationMinutes,
+      action: "select",
+    });
   });
-});

@@ -20,10 +20,10 @@ import { extendOvernightDrag } from "./overnight-drag.js";
 import type { CalendarContext } from "./context.js";
 type Hit = {
   column: Column;
-  /** Nearest step boundary, used while dragging. */
+  /** Nearest step boundary, used to move and resize events. */
   minute: number;
-  /** Start of the slot under the pointer, used for clicks. */
-  slotMinute: number;
+  /** Bounds of the slot under the pointer, used to select slots. Equal on a slot line. */
+  slot: { start: number; end: number };
   allDay: boolean;
   node: HTMLElement;
 };
@@ -85,15 +85,26 @@ export function createPointerController<E extends CalendarEvent>(
     };
     const minuteAt = (pointY: number) =>
       min() + ((pointY - rect.top) / rect.height) * (endMinute - min());
-    const slotIndex = Math.min(
-      Math.floor((minuteAt(y + SLOT_LINE_TOLERANCE_PX) - min()) / step()),
-      Math.ceil((endMinute - min()) / step()) - 1,
+    const slotAt = (pointY: number) => (minuteAt(pointY) - min()) / step();
+    const lastSlot = Math.ceil((endMinute - min()) / step()) - 1;
+    const startSlot = Math.min(
+      Math.floor(slotAt(y + SLOT_LINE_TOLERANCE_PX)),
+      lastSlot,
+    );
+    const endSlot = Math.max(
+      Math.ceil(slotAt(y - SLOT_LINE_TOLERANCE_PX)),
+      startSlot,
     );
     return {
       column,
       allDay,
       minute: allDay ? 0 : snapMinute(minuteAt(y), step(), min(), endMinute),
-      slotMinute: allDay ? 0 : min() + slotIndex * step(),
+      slot: allDay
+        ? { start: 0, end: 0 }
+        : {
+            start: min() + startSlot * step(),
+            end: Math.min(min() + endSlot * step(), endMinute),
+          },
       node: target,
     };
   }
@@ -161,14 +172,17 @@ export function createPointerController<E extends CalendarEvent>(
   function selectionFrom(g: Gesture<E>): SlotSelection {
     const { tz, step, max } = ctx;
     const a = g.origin,
-      b = g.current;
-    let start = atMinute(
-        a.column.date,
-        g.moved ? a.minute : a.slotMinute,
-        tz(),
-      ),
-      end = g.moved ? atMinute(b.column.date, b.minute, tz()) : start;
-    if (end < start) [start, end] = [end, start];
+      // A press that never became a drag keeps the pressed slot.
+      b = g.moved ? g.current : a;
+    // Include every slot the pointer touched, whichever way it was dragged.
+    const starts = [a, b].map(
+      (hit) => +atMinute(hit.column.date, hit.slot.start, tz()),
+    );
+    const ends = [a, b].map(
+      (hit) => +atMinute(hit.column.date, hit.slot.end, tz()),
+    );
+    const start = new Date(Math.min(...starts));
+    let end = new Date(Math.max(...ends));
     if (a.allDay) end = atMinute(addDays(dateKey(end, tz()), 1), 0, tz());
     else if (+start === +end)
       end = new Date(

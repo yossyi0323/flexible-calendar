@@ -2,7 +2,7 @@
 
 ## 0.1.0 — Unreleased
 
-- Fix clicks in the lower half of a time slot selecting the following slot. A click now selects the slot under the pointer; dragging still snaps to the nearest boundary. Migration: no changes required.
+- Fix clicks and drags in the lower half of a time slot skipping that slot. A click now selects the slot under the pointer and a drag selects every slot it touches; moving and resizing events still snap to the nearest boundary. Migration: no changes required.
 
 - Fix the React adapter's `renderReactToolbar` briefly rendering an empty toolbar on full re-renders, which moved the grid up and back down. Migration: no changes required.
 
