@@ -35,15 +35,17 @@ test("edits exact dates and times in the calendar zone, including overnight even
   await selectDate(page, "end", "2026-11-04");
   await page.locator("#event-end-time").fill("01:25");
   await page.locator("#save").click();
-  await expect(page.locator("#editor")).not.toBeVisible();
-  expect(
-    await page.evaluate(() => {
-      const e = window.demoCalendar
-        .getOptions()
-        .events.find((e) => e.id === "2")!;
-      return [e.start.toISOString(), e.end.toISOString(), e.resourceId];
-    }),
-  ).toEqual(["2026-11-03T14:10:00.000Z", "2026-11-03T16:25:00.000Z", "do"]);
+  await expect(page.locator("#editor")).toBeHidden();
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const e = window.demoCalendar
+          .getOptions()
+          .events.find((e) => e.id === "2")!;
+        return [e.start.toISOString(), e.end.toISOString(), e.resourceId];
+      }),
+    )
+    .toEqual(["2026-11-03T14:10:00.000Z", "2026-11-03T16:25:00.000Z", "do"]);
   await expect(page.locator('[data-event-id="2"]')).toHaveCount(2);
 });
 test("rejects reversed intervals without closing or changing the event", async ({
@@ -53,34 +55,37 @@ test("rejects reversed intervals without closing or changing the event", async (
   await page.locator("#event-end-time").fill("08:00");
   await page.locator("#save").click();
   await expect(page.getByRole("alert")).toHaveText("End must be after start.");
-  expect(
-    await page.evaluate(() =>
-      window.demoCalendar
-        .getOptions()
-        .events.find((e) => e.id === "2")!
-        .end.toISOString(),
-    ),
-  ).toBe("2026-11-03T01:15:00.000Z");
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.demoCalendar
+          .getOptions()
+          .events.find((e) => e.id === "2")!
+          .end.toISOString(),
+      ),
+    )
+    .toBe("2026-11-03T01:15:00.000Z");
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(page.locator('[data-event-id="2"]')).toBeFocused();
 });
 test("new events accept typed times independently of the selection interval", async ({
   page,
 }) => {
-  await page.locator(".fc-time-column").nth(1).focus();
-  await page.keyboard.press("Enter");
+  await page.locator(".fc-time-column").nth(1).press("Enter");
   await page.locator("#event-title").fill("Typed schedule");
   await page.locator("#event-start-time").fill("12:07");
   await page.locator("#event-end-time").fill("12:42");
   await page.locator("#save").click();
-  expect(
-    await page.evaluate(() => {
-      const e = window.demoCalendar
-        .getOptions()
-        .events.find((e) => e.title === "Typed schedule")!;
-      return [e.start.toISOString(), e.end.toISOString()];
-    }),
-  ).toEqual(["2026-11-03T03:07:00.000Z", "2026-11-03T03:42:00.000Z"]);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const e = window.demoCalendar
+          .getOptions()
+          .events.find((e) => e.title === "Typed schedule")!;
+        return [e.start.toISOString(), e.end.toISOString()];
+      }),
+    )
+    .toEqual(["2026-11-03T03:07:00.000Z", "2026-11-03T03:42:00.000Z"]);
 });
 test("all-day date input uses an inclusive end without changing the exclusive event contract", async ({
   page,
@@ -96,14 +101,16 @@ test("all-day date input uses an inclusive end without changing the exclusive ev
   );
   await selectDate(page, "end", "2026-11-05");
   await page.locator("#save").click();
-  expect(
-    await page.evaluate(() =>
-      window.demoCalendar
-        .getOptions()
-        .events.find((e) => e.id === "6")!
-        .end.toISOString(),
-    ),
-  ).toBe("2026-11-05T15:00:00.000Z");
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.demoCalendar
+          .getOptions()
+          .events.find((e) => e.id === "6")!
+          .end.toISOString(),
+      ),
+    )
+    .toBe("2026-11-05T15:00:00.000Z");
 });
 for (const theme of ["light", "dark"])
   test(`shadcn editor in ${theme} has no automatic accessibility violations`, async ({
@@ -131,7 +138,7 @@ for (const theme of ["light", "dark"])
       fullPage: true,
     });
     await page.keyboard.press("Escape");
-    await expect(page.locator("#editor")).not.toBeVisible();
+    await expect(page.locator("#editor")).toBeHidden();
   });
 
 test("shadcn calendar selects a date and keeps typed time in the calendar zone", async ({
@@ -157,14 +164,16 @@ test("shadcn calendar selects a date and keeps typed time in the calendar zone",
   );
   await page.locator("#event-end-time").fill("02:07");
   await page.locator("#save").click();
-  expect(
-    await page.evaluate(() =>
-      window.demoCalendar
-        .getOptions()
-        .events.find((e) => e.id === "2")!
-        .end.toISOString(),
-    ),
-  ).toBe("2026-11-03T17:07:00.000Z");
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.demoCalendar
+          .getOptions()
+          .events.find((e) => e.id === "2")!
+          .end.toISOString(),
+      ),
+    )
+    .toBe("2026-11-03T17:07:00.000Z");
 });
 for (const theme of ["light", "dark"])
   test(`shadcn date popup ${theme} accessibility and keyboard dismissal`, async ({
@@ -194,7 +203,7 @@ for (const theme of ["light", "dark"])
       path: testInfo.outputPath(`date-picker-${theme}.png`),
     });
     await page.keyboard.press("Escape");
-    await expect(popup).not.toBeVisible();
+    await expect(popup).toBeHidden();
     await expect(page.locator("#editor")).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Choose end date", exact: true }),
@@ -210,14 +219,16 @@ test("native time fields and date popovers preserve the time interval", async ({
   await expect(page.locator("#event-start-time")).toHaveAttribute("step", "60");
   await selectDate(page, "start", "2026-11-05");
   await page.locator("#save").click();
-  expect(
-    await page.evaluate(() => {
-      const e = window.demoCalendar
-        .getOptions()
-        .events.find((e) => e.id === "2")!;
-      return [e.start.toISOString(), e.end.toISOString()];
-    }),
-  ).toEqual(["2026-11-05T00:15:00.000Z", "2026-11-05T01:15:00.000Z"]);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const e = window.demoCalendar
+          .getOptions()
+          .events.find((e) => e.id === "2")!;
+        return [e.start.toISOString(), e.end.toISOString()];
+      }),
+    )
+    .toEqual(["2026-11-05T00:15:00.000Z", "2026-11-05T01:15:00.000Z"]);
   await page.locator('[data-event-id="2"]').click();
   await page.locator("#event-all-day").check();
   await expect(page.locator('#editor input[type="time"]')).toHaveCount(0);
@@ -295,17 +306,24 @@ for (const theme of ["light", "dark"]) {
       .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
       .analyze();
     expect(result.violations).toEqual([]);
-    await page.keyboard.press("Home");
-    await page.keyboard.press("Enter");
-    await expect(options).not.toBeVisible();
+    await options
+      .getByRole("option", { name: "DO", exact: true })
+      .press("Home");
+    // The select moves focus in a timeout, so Enter could still pick "DO".
+    const plan = options.getByRole("option", { name: "PLAN", exact: true });
+    await expect(plan).toBeFocused();
+    await plan.press("Enter");
+    await expect(options).toBeHidden();
     await expect(page.locator("#event-resource")).toContainText("PLAN");
     await page.locator("#save").click();
-    expect(
-      await page.evaluate(
-        () =>
-          window.demoCalendar.getOptions().events.find((e) => e.id === "2")!
-            .resourceId,
-      ),
-    ).toBe("plan");
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            window.demoCalendar.getOptions().events.find((e) => e.id === "2")!
+              .resourceId,
+        ),
+      )
+      .toBe("plan");
   });
 }
