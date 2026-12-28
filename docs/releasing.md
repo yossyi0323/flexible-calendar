@@ -1,6 +1,6 @@
 # Versioning and releases
 
-The source is public on GitHub. The npm package stays private until the owner approves a registry release.
+The source is public on GitHub. Releases go to npm as `@yossyi0323/flexible-calendar`; each one needs the owner's explicit approval.
 
 ## Version policy
 
@@ -33,9 +33,7 @@ Undocumented internals, deep imports outside declared entry points, private DOM 
 
 ### Initial release and 1.0
 
-Until the first release, accumulate changes under `0.1.0 — Unreleased`; do not increment the version for each PR. The first release is `0.1.0`. Apply the policy to new changes immediately by recording their classification and consumer impact, even before that release.
-
-After the first release, collect pending changes under `Unreleased`. Choose the next version when preparing a release, not on every merge. Keep core, DOM, React, Vue, and CSS entry points on the same package version.
+The first release is `0.1.0`. After it, collect pending changes under `Unreleased`. Choose the next version when preparing a release, not on every merge. Keep core, DOM, React, Vue, and CSS entry points on the same package version.
 
 Release `1.0.0` when the maintainer is ready to maintain the documented public contract and supported environments under the post-1.0 rules. It does not require feature parity with another library or completion of every planned feature.
 
@@ -52,12 +50,22 @@ Documentation-only, test-only, and internal changes without consumer impact need
 1. Review [features and differences](features.md), [date semantics](dates.md) and [verification](verification.md). Try all views in light/dark themes, keyboard operation and the intended touch devices.
 2. Run `npm ci`, `npm run format:check`, `npm run check`, `npm run test:package`, and the browser suite after `npx playwright install`.
 3. Run `npm pack --dry-run` and inspect the file list. Run `npm pack`, install that tarball in clean plain-TypeScript, React and Vue consumer projects, and verify the exports. `style.css` is a bundler asset, not a JavaScript module; the type-resolution checker excludes that asset entry only.
-4. Decide which documented differences block the first public version. Until accepted, this remains an unreleased 0.x preview rather than a parity-certified replacement.
-5. After explicit owner approval, remove `private: true`, confirm the npm scope/name and choose registry access. Repository visibility and npm publishing are separate actions.
-6. Prepare a release PR: choose the version using the policy above, update `package.json` and the root package version entries in `package-lock.json`, update version references in the README, and replace the pending changelog heading with the version and release date. Add a fresh `Unreleased` section and include migration instructions for breaking changes.
-7. Review and merge the release PR after the checks pass. Publish the package built from that reviewed commit, create its matching `vX.Y.Z` Git tag, and publish a GitHub Release containing the corresponding changelog notes. Verify that the registry package, tag, and release all identify the same version and source.
-8. Never replace a published version or move its tag to different code. Correct released defects in a new version. If publication fails partway through, check which artifacts exist before retrying; complete missing steps against the same reviewed commit.
+4. Prepare a release PR: choose the version using the policy above, update `package.json` and the root package version entries in `package-lock.json`, update version references in the README, and move the pending changelog entries under a `X.Y.Z — YYYY-MM-DD` heading. Leave a fresh `Unreleased` section and include migration instructions for breaking changes.
+5. Merge the release PR after the checks pass and the owner approves the release. Wait for CI on `main` to pass too.
+6. Tag the merged commit `vX.Y.Z` and push the tag. The [publish workflow](../.github/workflows/publish.yml) checks that the tag matches `package.json`, has a changelog section and is on `main`, reruns the non-browser checks, publishes to npm, and creates the GitHub Release from the changelog section.
+7. Verify that the registry package, tag, and release all identify the same version and source.
+8. Never replace a published version or move its tag to different code. Correct released defects in a new version. If publication fails partway through, check which artifacts exist before retrying, then rerun the workflow; it skips a version already on npm and a GitHub Release that already exists.
 
-Do not publish from an unreviewed working tree. Package availability and ownership have not been claimed or reserved by this implementation.
+### First release only
+
+npm lets a package use trusted publishing only after the package exists, so the owner publishes `0.1.0` by hand from a clean checkout of the merged release commit, using `npm login` and then `npm publish`. Push `v0.1.0` afterwards: the workflow sees the version on npm, skips publishing, and creates the GitHub Release.
+
+### Trusted publishing
+
+Later releases use [npm trusted publishing](https://docs.npmjs.com/trusted-publishers), so no npm token is stored in GitHub. In the package settings on npmjs.com, add a GitHub Actions trusted publisher with user `yossyi0323`, repository `flexible-calendar` and workflow filename `publish.yml`, and allow `npm publish`. Leave the environment name empty.
+
+A new configuration expires unless it completes a publish within two days. Add it just before the second release, not right after the first.
+
+Do not publish from an unreviewed working tree.
 
 The package is ESM-only. Supported consumers use Node16/NodeNext ESM resolution or a modern bundler. CommonJS requires dynamic `import`; no legacy Node10 resolution bundle is shipped. The engine and DOM renderer do not need React/Vue. Framework users install the matching optional peer dependencies themselves.
