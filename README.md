@@ -2,7 +2,7 @@
 
 A TypeScript calendar for plain DOM, React and Vue. Show **multiple columns for each date** to compare planned and actual time, people or rooms side by side. An event keeps its ID and timestamps even when it spans midnight. Day, week, work-week, month and agenda views use the same event data.
 
-**Version 0.1.0 · MIT.** The API may change before 1.0; see the [versioning policy](docs/releasing.md#version-policy) for compatibility guarantees and migration rules. Until the first npm release, you can [run the playground or build an installable tarball](#try-it-locally).
+**Version 0.1.0 · MIT.** The API may change before 1.0; see the [versioning policy](docs/releasing.md#version-policy) for compatibility guarantees and migration rules.
 
 ![Dark vertical calendar with real dates and Plan/Do columns](docs/images/vertical-dark.png)
 
@@ -34,6 +34,14 @@ I use the library in my own app and am developing it as an open-source project. 
 - Typed ESM entry points; React and Vue are optional peers, never required by the engine or DOM renderer.
 
 See [API](docs/api.md), [feature comparison](docs/features.md), [date/time behavior](docs/dates.md), and [verification and release notes](docs/verification.md). This is an independent implementation, not a prop-compatible fork of react-big-calendar.
+
+## Install
+
+```sh
+npm install @yossyi0323/flexible-calendar
+```
+
+The package is ESM-only. React 18+ or Vue 3.3+ is needed only for the matching adapter. Continue with [plain TypeScript](#plain-typescript), [React](#react) or [Vue 3](#vue-3), or [run the playground locally](#try-it-locally).
 
 ## Try it locally
 
