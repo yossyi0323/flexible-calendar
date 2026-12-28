@@ -25,7 +25,12 @@ async function extend(page: Page, until: number) {
     .toBeGreaterThan(before + 200);
   // Leave the auto-scroll edge before measuring the final pointer coordinate.
   await page.mouse.move(x, box!.y + box!.height / 2);
-  // Stop at the desired wall time after the pointer-driven scroll exposes it.
+  // Auto-scroll distance depends on frame timing and can leave the target under
+  // the sticky header. Place it one hour row below the pointer instead.
+  const offset = (await point(page, until)).y - (box!.y + box!.height / 2 + 64);
+  await scroller.evaluate((n, offset) => {
+    n.scrollTop += offset;
+  }, offset);
   const target = await point(page, until);
   await page.mouse.move(target.x, target.y, { steps: 2 });
   await page.mouse.up();

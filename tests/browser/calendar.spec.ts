@@ -134,6 +134,9 @@ test("keyboard selects slots and edits events", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(page.locator("#editor")).toBeVisible();
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  // Closing the editor returns focus to the column asynchronously. Wait for it,
+  // or it can take focus back from the event before the shortcut is sent.
+  await expect(page.locator(".fc-time-column").nth(1)).toBeFocused();
   const event = page.locator('[data-event-id="2"]');
   await event.focus();
   await page.keyboard.press("Alt+ArrowDown");
