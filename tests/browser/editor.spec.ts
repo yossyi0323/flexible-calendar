@@ -296,6 +296,10 @@ for (const theme of ["light", "dark"]) {
       .analyze();
     expect(result.violations).toEqual([]);
     await page.keyboard.press("Home");
+    // The select moves focus in a timeout, so Enter could still pick "DO".
+    await expect(
+      options.getByRole("option", { name: "PLAN", exact: true }),
+    ).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(options).not.toBeVisible();
     await expect(page.locator("#event-resource")).toContainText("PLAN");
