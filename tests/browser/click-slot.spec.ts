@@ -47,7 +47,7 @@ async function point(page: Page, minute: number, min = 0) {
 
 async function lastSelection(page: Page) {
   const selection = await page.evaluate(() =>
-    (window as unknown as { selections: Selection[] }).selections.pop(),
+    (window as unknown as { selections: Selection[] }).selections.at(-1),
   );
   if (!selection) return undefined;
   return {
@@ -73,18 +73,20 @@ for (const { clicked, start } of [
     await setup(page);
     const p = await point(page, clicked);
     await page.mouse.click(p.x, p.y);
-    expect(await lastSelection(page)).toEqual({
-      start,
-      durationMinutes: 30,
-      action: "click",
-    });
+    await expect
+      .poll(() => lastSelection(page))
+      .toEqual({
+        start,
+        durationMinutes: 30,
+        action: "click",
+      });
   });
 
 test("click slots are aligned to minMinute", async ({ page }) => {
   await setup(page, { minMinute: 375 });
   const p = await point(page, 1260, 375);
   await page.mouse.click(p.x, p.y);
-  expect(await lastSelection(page)).toMatchObject({ start: 1245 });
+  await expect.poll(() => lastSelection(page)).toMatchObject({ start: 1245 });
 });
 
 test("a small pointer movement across a boundary keeps the pressed slot", async ({
@@ -96,11 +98,13 @@ test("a small pointer movement across a boundary keeps the pressed slot", async 
   await page.mouse.down();
   await page.mouse.move(p.x, p.y + 4);
   await page.mouse.up();
-  expect(await lastSelection(page)).toEqual({
-    start: 1230,
-    durationMinutes: 30,
-    action: "click",
-  });
+  await expect
+    .poll(() => lastSelection(page))
+    .toEqual({
+      start: 1230,
+      durationMinutes: 30,
+      action: "click",
+    });
 });
 
 test("a click selects the pressed slot when drags snap to the nearest boundary", async ({
@@ -109,11 +113,13 @@ test("a click selects the pressed slot when drags snap to the nearest boundary",
   await setup(page, { dragSelection: "nearest" });
   const p = await point(page, 1250);
   await page.mouse.click(p.x, p.y);
-  expect(await lastSelection(page)).toEqual({
-    start: 1230,
-    durationMinutes: 30,
-    action: "click",
-  });
+  await expect
+    .poll(() => lastSelection(page))
+    .toEqual({
+      start: 1230,
+      durationMinutes: 30,
+      action: "click",
+    });
 });
 
 for (const { dragSelection, from, to, start, durationMinutes } of [
@@ -165,9 +171,11 @@ for (const { dragSelection, from, to, start, durationMinutes } of [
     const preview = await page.locator(".fc-preview").boundingBox();
     expect(preview!.height).toBeCloseTo((durationMinutes / 1440) * height, 0);
     await page.mouse.up();
-    expect(await lastSelection(page)).toEqual({
-      start,
-      durationMinutes,
-      action: "select",
-    });
+    await expect
+      .poll(() => lastSelection(page))
+      .toEqual({
+        start,
+        durationMinutes,
+        action: "select",
+      });
   });

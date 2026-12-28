@@ -46,22 +46,21 @@ test("event updates preserve unrelated columns, header, scroller and scroll posi
 test("callback-only updates retain events and invoke the latest callback", async ({
   page,
 }) => {
-  expect(
-    await page.evaluate(() => {
-      const event = document.querySelector<HTMLElement>('[data-event-id="2"]')!;
-      let selected = "";
-      window.demoCalendar.update({
-        onSelectEvent: (e) => {
-          selected = e.id;
-        },
-      });
-      event.click();
-      return {
-        same: event === document.querySelector('[data-event-id="2"]'),
-        selected,
-      };
-    }),
-  ).toEqual({ same: true, selected: "2" });
+  const result = await page.evaluate(() => {
+    const event = document.querySelector<HTMLElement>('[data-event-id="2"]')!;
+    let selected = "";
+    window.demoCalendar.update({
+      onSelectEvent: (e) => {
+        selected = e.id;
+      },
+    });
+    event.click();
+    return {
+      same: event === document.querySelector('[data-event-id="2"]'),
+      selected,
+    };
+  });
+  expect(result).toEqual({ same: true, selected: "2" });
 });
 test("resource moves replace source and destination and deletion removes all fragments", async ({
   page,
@@ -90,17 +89,16 @@ test("resource moves replace source and destination and deletion removes all fra
 test("reordering equal-time all-day events updates their displayed order", async ({
   page,
 }) => {
-  expect(
-    await page.evaluate(() => {
-      const c = window.demoCalendar;
-      const original = c.getOptions().events.find((e) => e.id === "6")!;
-      const a = { ...original, id: "order-a" },
-        b = { ...original, id: "order-b" };
-      c.update({ events: [a, b] });
-      c.update({ events: [b, a] });
-      return [
-        ...document.querySelectorAll<HTMLElement>(".fc-all-day-cell .fc-event"),
-      ].map((e) => e.dataset.eventId);
-    }),
-  ).toEqual(["order-b", "order-a"]);
+  const result = await page.evaluate(() => {
+    const c = window.demoCalendar;
+    const original = c.getOptions().events.find((e) => e.id === "6")!;
+    const a = { ...original, id: "order-a" },
+      b = { ...original, id: "order-b" };
+    c.update({ events: [a, b] });
+    c.update({ events: [b, a] });
+    return [
+      ...document.querySelectorAll<HTMLElement>(".fc-all-day-cell .fc-event"),
+    ].map((e) => e.dataset.eventId);
+  });
+  expect(result).toEqual(["order-b", "order-a"]);
 });

@@ -79,19 +79,21 @@ for (const hour of [1, 2])
     await page.mouse.down();
     await expect(page.locator(".fc-next-day-label")).toHaveCount(24);
     await extend(page, 1440 + hour * 60);
-    expect(
-      await page.evaluate(() => {
-        const e = window.demoCalendar
-          .getOptions()
-          .events.find((e) => e.id === "night")!;
-        return [e.start.toISOString(), e.end.toISOString()];
-      }),
-    ).toEqual([
-      "2026-11-03T14:00:00.000Z",
-      `2026-11-03T${15 + hour}:00:00.000Z`,
-    ]);
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const e = window.demoCalendar
+            .getOptions()
+            .events.find((e) => e.id === "night")!;
+          return [e.start.toISOString(), e.end.toISOString()];
+        }),
+      )
+      .toEqual([
+        "2026-11-03T14:00:00.000Z",
+        `2026-11-03T${15 + hour}:00:00.000Z`,
+      ]);
     await expect(page.locator(".fc-next-day-label")).toHaveCount(0);
-    await expect(page.locator("#editor")).not.toBeVisible();
+    await expect(page.locator("#editor")).toBeHidden();
   });
 test("selection can continue downward into next-day 02:00", async ({
   page,
@@ -127,16 +129,20 @@ test("Escape restores the normal time axis and leaves the interval unchanged", a
   await page.keyboard.press("Escape");
   await page.mouse.up();
   await expect(page.locator(".fc-next-day-label")).toHaveCount(0);
-  expect(
-    await page
-      .locator(".fc-time-body")
-      .evaluate((n) => n.getBoundingClientRect().height),
-  ).toBe(1536);
-  expect(
-    await page.evaluate(() =>
-      window.demoCalendar.getOptions().events[0]!.end.toISOString(),
-    ),
-  ).toBe("2026-11-03T14:30:00.000Z");
+  await expect
+    .poll(() =>
+      page
+        .locator(".fc-time-body")
+        .evaluate((n) => n.getBoundingClientRect().height),
+    )
+    .toBe(1536);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.demoCalendar.getOptions().events[0]!.end.toISOString(),
+      ),
+    )
+    .toBe("2026-11-03T14:30:00.000Z");
 });
 
 test("pointer selection hides the keyboard cursor and keyboard navigation resumes after Escape", async ({
@@ -157,7 +163,8 @@ test("pointer selection hides the keyboard cursor and keyboard navigation resume
   await expect(cursor).toHaveCount(0);
   await page.keyboard.press("Escape");
   await page.mouse.up();
-  await page.keyboard.press("ArrowDown");
+  await expect(column).toBeFocused();
+  await column.press("ArrowDown");
   await expect(cursor).toBeVisible();
 
   // Focusing the column from outside with the pointer must also leave it clear.

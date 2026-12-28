@@ -7,11 +7,13 @@ test("mobile layout stays within viewport and touch activates events", async ({
   await expect(page.locator(".fc-calendar")).toBeVisible();
   await chooseOption(page, "#scenario", "Personal calendar");
   await page.getByRole("button", { name: "Day", exact: true }).tap();
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+    )
+    .toBe(true);
   await page.locator('[data-event-id="1"]').tap();
   await expect(page.locator("#editor")).toBeVisible();
   await expect(page.locator("#event-title")).toHaveValue(
@@ -104,19 +106,21 @@ for (const viewport of [
       path: testInfo.outputPath(`touch-editor-${viewport.width}.png`),
     });
     await page.locator("#save").tap();
-    await expect(editor).not.toBeVisible();
-    expect(
-      await page.evaluate(() => {
-        const event = window.demoCalendar
-          .getOptions()
-          .events.find((e) => e.id === "1")!;
-        return [
-          event.start.toISOString(),
-          event.end.toISOString(),
-          event.resourceId,
-        ];
-      }),
-    ).toEqual(["2026-11-03T14:10:00.000Z", "2026-11-03T16:25:00.000Z", "do"]);
+    await expect(editor).toBeHidden();
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const event = window.demoCalendar
+            .getOptions()
+            .events.find((e) => e.id === "1")!;
+          return [
+            event.start.toISOString(),
+            event.end.toISOString(),
+            event.resourceId,
+          ];
+        }),
+      )
+      .toEqual(["2026-11-03T14:10:00.000Z", "2026-11-03T16:25:00.000Z", "do"]);
   });
 }
 

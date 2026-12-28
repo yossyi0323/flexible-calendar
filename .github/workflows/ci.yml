@@ -20,16 +20,17 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run format:check
+      - run: npm run lint
       - run: npm run check
       - run: npm run test:package
   browser:
-    name: browser (${{ matrix.browser }}, ${{ matrix.shard }}/2)
+    name: browser (${{ matrix.browser }}, ${{ matrix.shard }}/4)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
-        shard: [1, 2]
+        shard: [1, 2, 3, 4]
         include:
           - browser: chromium
             projects: --project=chromium --project=mobile-chromium
@@ -45,7 +46,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
-      - run: npm run test:e2e -- ${{ matrix.projects }} --shard=${{ matrix.shard }}/2
+      - run: npm run test:e2e -- ${{ matrix.projects }} --shard=${{ matrix.shard }}/4
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

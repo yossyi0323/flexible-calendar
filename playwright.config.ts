@@ -2,7 +2,10 @@ import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./tests/browser",
   fullyParallel: true,
-  workers: 4,
+  // One worker keeps CI timing reproducible; CI gets its speed from shards.
+  workers: process.env.CI ? 1 : 4,
+  forbidOnly: !!process.env.CI,
+  globalTimeout: process.env.CI ? 15 * 60_000 : 0,
   use: {
     baseURL: "http://127.0.0.1:4173",
     trace: "retain-on-failure",

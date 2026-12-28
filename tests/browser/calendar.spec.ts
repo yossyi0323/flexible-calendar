@@ -75,15 +75,16 @@ test("creates a timed event with pointer selection", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: /Created from selection/ }),
   ).toHaveCount(1);
-  const value = await page.evaluate(() =>
-    window.demoCalendar
-      .getOptions()
-      .events.find((e) => e.title === "Created from selection"),
-  );
-  expect(value?.resourceId).toBe("do");
-  expect(
-    new Date(value!.end).getTime() - new Date(value!.start).getTime(),
-  ).toBe(3600000);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const e = window.demoCalendar
+          .getOptions()
+          .events.find((e) => e.title === "Created from selection");
+        return e && { resourceId: e.resourceId, duration: +e.end - +e.start };
+      }),
+    )
+    .toEqual({ resourceId: "do", duration: 3600000 });
 });
 test("moves events between actual dates and resource columns", async ({
   page,
@@ -91,12 +92,17 @@ test("moves events between actual dates and resource columns", async ({
   const a = await point(page, 1, 585),
     b = await point(page, 2, 705);
   await drag(page, a, b);
-  const value = await page.evaluate(() =>
-    window.demoCalendar.getOptions().events.find((e) => e.id === "2"),
-  );
-  expect(value?.resourceId).toBe("plan");
-  expect(value?.start.toISOString()).toBe("2026-11-04T02:15:00.000Z");
-  await expect(page.locator("#editor")).not.toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.demoCalendar.getOptions().events.find((e) => e.id === "2"),
+      ),
+    )
+    .toMatchObject({
+      resourceId: "plan",
+      start: new Date("2026-11-04T02:15:00.000Z"),
+    });
+  await expect(page.locator("#editor")).toBeHidden();
 });
 test("resizes an event and keeps its identity", async ({ page }) => {
   const event = page.locator('[data-event-id="2"]');
@@ -107,10 +113,13 @@ test("resizes an event and keeps its identity", async ({ page }) => {
     { x: handle!.x + handle!.width / 2, y: handle!.y + handle!.height / 2 },
     target,
   );
-  const value = await page.evaluate(() =>
-    window.demoCalendar.getOptions().events.find((e) => e.id === "2"),
-  );
-  expect(value?.end.toISOString()).toBe("2026-11-03T02:00:00.000Z");
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.demoCalendar.getOptions().events.find((e) => e.id === "2"),
+      ),
+    )
+    .toMatchObject({ end: new Date("2026-11-03T02:00:00.000Z") });
 });
 test("Escape cancels pending changes", async ({ page }) => {
   const original = await page.evaluate(
@@ -123,43 +132,46 @@ test("Escape cancels pending changes", async ({ page }) => {
   await page.mouse.move(b.x, b.y, { steps: 8 });
   await page.keyboard.press("Escape");
   await page.mouse.up();
-  expect(
-    await page.evaluate(() => window.demoCalendar.getOptions().events),
-  ).toEqual(original);
+  await expect
+    .poll(() => page.evaluate(() => window.demoCalendar.getOptions().events))
+    .toEqual(original);
   await expect(page.locator(".fc-preview")).toHaveCount(0);
 });
 test("keyboard selects slots and edits events", async ({ page }) => {
   await page.locator(".fc-time-column").nth(1).focus();
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Enter");
+  await page.locator(".fc-time-column").nth(1).press("ArrowDown");
+  await page.locator(".fc-time-column").nth(1).press("Enter");
   await expect(page.locator("#editor")).toBeVisible();
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   // Closing the editor returns focus to the column asynchronously. Wait for it,
   // or it can take focus back from the event before the shortcut is sent.
   await expect(page.locator(".fc-time-column").nth(1)).toBeFocused();
   const event = page.locator('[data-event-id="2"]');
-  await event.focus();
-  await page.keyboard.press("Alt+ArrowDown");
-  const value = await page.evaluate(() =>
-    window.demoCalendar.getOptions().events.find((e) => e.id === "2"),
-  );
-  expect(value?.start.toISOString()).toBe("2026-11-03T00:45:00.000Z");
+  await event.press("Alt+ArrowDown");
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.demoCalendar.getOptions().events.find((e) => e.id === "2"),
+      ),
+    )
+    .toMatchObject({ start: new Date("2026-11-03T00:45:00.000Z") });
   await expect(page.locator('[data-event-id="2"]')).toBeFocused();
 });
 test("controlled rejection leaves data unchanged", async ({ page }) => {
   await page.evaluate(() =>
     window.demoCalendar.update({ canChangeEvent: () => false }),
   );
-  await page.locator('[data-event-id="2"]').focus();
-  await page.keyboard.press("Alt+ArrowDown");
-  expect(
-    await page.evaluate(() =>
-      window.demoCalendar
-        .getOptions()
-        .events.find((e) => e.id === "2")
-        ?.start.toISOString(),
-    ),
-  ).toBe("2026-11-03T00:15:00.000Z");
+  await page.locator('[data-event-id="2"]').press("Alt+ArrowDown");
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.demoCalendar
+          .getOptions()
+          .events.find((e) => e.id === "2")
+          ?.start.toISOString(),
+      ),
+    )
+    .toBe("2026-11-03T00:15:00.000Z");
 });
 test("read-only mode disables selection and edits", async ({ page }) => {
   await configure(page, { editable: false, selectable: false });
@@ -167,7 +179,7 @@ test("read-only mode disables selection and edits", async ({ page }) => {
   const a = await point(page, 1, 660),
     b = await point(page, 1, 720);
   await drag(page, a, b);
-  await expect(page.locator("#editor")).not.toBeVisible();
+  await expect(page.locator("#editor")).toBeHidden();
 });
 test("dark mode, Japanese labels, and month overflow", async ({ page }) => {
   await chooseOption(page, "#theme", "Dark");
@@ -175,11 +187,13 @@ test("dark mode, Japanese labels, and month overflow", async ({ page }) => {
     "data-theme",
     "dark",
   );
-  expect(
-    await page
-      .locator(".fc-calendar")
-      .evaluate((el) => getComputedStyle(el).backgroundColor),
-  ).toBe("rgb(9, 9, 11)");
+  await expect
+    .poll(() =>
+      page
+        .locator(".fc-calendar")
+        .evaluate((el) => getComputedStyle(el).backgroundColor),
+    )
+    .toBe("rgb(9, 9, 11)");
   await chooseOption(page, "#locale", "日本語");
   await page.getByRole("button", { name: "月", exact: true }).click();
   await page
@@ -190,21 +204,18 @@ test("dark mode, Japanese labels, and month overflow", async ({ page }) => {
 test("unmount removes calendar and stops callbacks", async ({ page }) => {
   await page.evaluate(() => window.demoCalendar.destroy());
   await expect(page.locator(".fc-calendar")).toHaveCount(0);
-  await page.waitForTimeout(100);
 });
 test("React adapter survives StrictMode and controlled changes", async ({
   page,
 }) => {
   await page.goto("/examples/react.html");
   await expect(page.locator(".fc-calendar")).toHaveCount(1);
-  await page.locator('[data-event-id="react-1"]').focus();
-  await page.keyboard.press("Alt+ArrowDown");
+  await page.locator('[data-event-id="react-1"]').press("Alt+ArrowDown");
   await expect(page.locator('[data-event-id="react-1"]')).toHaveAttribute(
     "aria-label",
     /9:30/,
   );
-  await page.locator(".fc-time-column").focus();
-  await page.keyboard.press("Enter");
+  await page.locator(".fc-time-column").press("Enter");
   await expect(
     page.getByRole("button", { name: /New React event/ }),
   ).toHaveCount(1);
@@ -212,14 +223,12 @@ test("React adapter survives StrictMode and controlled changes", async ({
 test("Vue adapter reacts to controlled changes", async ({ page }) => {
   await page.goto("/examples/vue.html");
   await expect(page.locator(".fc-calendar")).toHaveCount(1);
-  await page.locator('[data-event-id="vue-1"]').focus();
-  await page.keyboard.press("Alt+ArrowDown");
+  await page.locator('[data-event-id="vue-1"]').press("Alt+ArrowDown");
   await expect(page.locator('[data-event-id="vue-1"]')).toHaveAttribute(
     "aria-label",
     /9:30/,
   );
-  await page.locator(".fc-time-column").focus();
-  await page.keyboard.press("Enter");
+  await page.locator(".fc-time-column").press("Enter");
   await expect(page.getByRole("button", { name: /New Vue event/ })).toHaveCount(
     1,
   );
@@ -260,12 +269,17 @@ test("month move preserves timed event hours and resource", async ({
     { x: source!.x + source!.width / 2, y: source!.y + source!.height / 2 },
     { x: target!.x + target!.width / 2, y: target!.y + target!.height - 8 },
   );
-  const value = await page.evaluate(() =>
-    window.demoCalendar.getOptions().events.find((e) => e.id === "2"),
-  );
-  expect(value?.start.toISOString()).toBe("2026-11-04T00:15:00.000Z");
-  expect(value?.allDay).toBe(false);
-  expect(value?.resourceId).toBe("do");
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.demoCalendar.getOptions().events.find((e) => e.id === "2"),
+      ),
+    )
+    .toMatchObject({
+      start: new Date("2026-11-04T00:15:00.000Z"),
+      allDay: false,
+      resourceId: "do",
+    });
 });
 test("all-day moves keep calendar-day duration", async ({ page }) => {
   const source = await page.locator('[data-event-id="6"]').boundingBox();
@@ -275,11 +289,16 @@ test("all-day moves keep calendar-day duration", async ({ page }) => {
     { x: source!.x + source!.width / 2, y: source!.y + source!.height / 2 },
     { x: target!.x + target!.width / 2, y: target!.y + target!.height / 2 },
   );
-  const value = await page.evaluate(() =>
-    window.demoCalendar.getOptions().events.find((e) => e.id === "6"),
-  );
-  expect(value?.start.toISOString()).toBe("2026-11-04T15:00:00.000Z");
-  expect(value?.allDay).toBe(true);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.demoCalendar.getOptions().events.find((e) => e.id === "6"),
+      ),
+    )
+    .toMatchObject({
+      start: new Date("2026-11-04T15:00:00.000Z"),
+      allDay: true,
+    });
 });
 test("auto-scroll continues selection at the visible edge", async ({
   page,
@@ -388,11 +407,11 @@ test("custom views provide their own range, navigation and renderer", async ({
     page.getByRole("button", { name: "Summary", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Next", exact: true }).click();
-  expect(
-    await page.evaluate(() =>
-      window.demoCalendar.getOptions().date.toISOString(),
-    ),
-  ).toBe("2026-11-03T15:00:00.000Z");
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.demoCalendar.getOptions().date.toISOString()),
+    )
+    .toBe("2026-11-03T15:00:00.000Z");
 });
 test("invalid updates preserve a usable instance", async ({ page }) => {
   const message = await page.evaluate(() => {
@@ -414,11 +433,16 @@ test("dragging a midnight continuation moves the original event without syntheti
   const a = await point(page, 2, 30),
     b = await point(page, 4, 30);
   await drag(page, a, b);
-  const value = await page.evaluate(() =>
-    window.demoCalendar.getOptions().events.find((e) => e.id === "5"),
-  );
-  expect(value?.start.toISOString()).toBe("2026-11-04T14:00:00.000Z");
-  expect(value?.end.toISOString()).toBe("2026-11-04T16:00:00.000Z");
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.demoCalendar.getOptions().events.find((e) => e.id === "5"),
+      ),
+    )
+    .toMatchObject({
+      start: new Date("2026-11-04T14:00:00.000Z"),
+      end: new Date("2026-11-04T16:00:00.000Z"),
+    });
   await expect(page.locator('[data-event-id="5"]')).toHaveCount(2);
 });
 
@@ -430,21 +454,24 @@ test("keyboard movement of a continuation keeps its original start date within t
     .locator(".fc-time-column")
     .nth(2)
     .locator('[data-event-id="5"]')
-    .focus();
-  await page.keyboard.press("Alt+ArrowRight");
-  const value = await page.evaluate(() =>
-    window.demoCalendar.getOptions().events.find((e) => e.id === "5"),
-  );
-  expect(value?.start.toISOString()).toBe("2026-11-03T14:00:00.000Z");
-  expect(value?.resourceId).toBe("do");
+    .press("Alt+ArrowRight");
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.demoCalendar.getOptions().events.find((e) => e.id === "5"),
+      ),
+    )
+    .toMatchObject({
+      start: new Date("2026-11-03T14:00:00.000Z"),
+      resourceId: "do",
+    });
 });
 test("RTL column keyboard navigation follows visual direction", async ({
   page,
 }) => {
   await configure(page, { direction: "rtl" });
   const columns = page.locator(".fc-time-column");
-  await columns.nth(0).focus();
-  await page.keyboard.press("ArrowLeft");
+  await columns.nth(0).press("ArrowLeft");
   await expect(columns.nth(1)).toBeFocused();
 });
 
@@ -466,10 +493,13 @@ test("data refresh during a drag preserves capture and applies the eventual chan
   });
   await expect(page.locator(".fc-calendar")).toHaveClass(/fc-interacting/);
   await page.mouse.up();
-  const value = await page.evaluate(() =>
-    window.demoCalendar.getOptions().events.find((e) => e.id === "2"),
-  );
-  expect(value?.start.toISOString()).toBe("2026-11-04T02:15:00.000Z");
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.demoCalendar.getOptions().events.find((e) => e.id === "2"),
+      ),
+    )
+    .toMatchObject({ start: new Date("2026-11-04T02:15:00.000Z") });
 });
 test("a concurrent change to the dragged event cancels a stale gesture", async ({
   page,
@@ -491,14 +521,16 @@ test("a concurrent change to the dragged event cancels a stale gesture", async (
   });
   await expect(page.locator(".fc-calendar")).not.toHaveClass(/fc-interacting/);
   await page.mouse.up();
-  expect(
-    await page.evaluate(() =>
-      window.demoCalendar
-        .getOptions()
-        .events.find((e) => e.id === "2")
-        ?.start.toISOString(),
-    ),
-  ).toBe("2026-11-03T00:16:00.000Z");
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.demoCalendar
+          .getOptions()
+          .events.find((e) => e.id === "2")
+          ?.start.toISOString(),
+      ),
+    )
+    .toBe("2026-11-03T00:16:00.000Z");
 });
 
 test("agenda rows have no pointer resize handles and still open the editor", async ({
@@ -515,7 +547,7 @@ test("agenda rows have no pointer resize handles and still open the editor", asy
   await expect(page.locator("#editor")).toBeVisible();
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(event).toBeFocused();
-  await page.keyboard.press("Enter");
+  await event.press("Enter");
   await expect(page.locator("#editor")).toBeVisible();
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.getByRole("button", { name: "Vertical", exact: true }).click();

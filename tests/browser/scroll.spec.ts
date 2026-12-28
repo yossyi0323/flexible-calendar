@@ -104,14 +104,18 @@ test("many all-day events remain vertically scrollable without moving the corner
     }),
   );
   const cell = page.locator(".fc-all-day-cell").nth(1);
-  expect(
-    await cell.evaluate(
-      (node) =>
-        node.scrollHeight > node.clientHeight && node.clientHeight <= 160,
-    ),
-  ).toBe(true);
+  await expect
+    .poll(() =>
+      cell.evaluate(
+        (node) =>
+          node.scrollHeight > node.clientHeight && node.clientHeight <= 160,
+      ),
+    )
+    .toBe(true);
   await cell.evaluate((node) => (node.scrollTop = node.scrollHeight));
-  expect(await cell.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
+  await expect
+    .poll(() => cell.evaluate((node) => node.scrollTop))
+    .toBeGreaterThan(0);
   await page.locator(".fc-scroller").evaluate((node) => {
     node.scrollLeft = 150;
     node.scrollTop = 640;

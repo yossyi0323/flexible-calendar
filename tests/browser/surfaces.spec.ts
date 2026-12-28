@@ -61,12 +61,14 @@ test("both sides of a narrow card resize beyond the painted grip", async ({
     const visible = (await handle.boundingBox())!;
     const x = visible.x + offset.x;
     const y = visible.y + offset.y;
-    expect(
-      await handle.evaluate((node) => {
-        const grip = getComputedStyle(node, "::after");
-        return [grip.width, grip.height];
-      }),
-    ).toEqual(["24px", "2px"]);
+    await expect
+      .poll(() =>
+        handle.evaluate((node) => {
+          const grip = getComputedStyle(node, "::after");
+          return [grip.width, grip.height];
+        }),
+      )
+      .toEqual(["24px", "2px"]);
     await page.mouse.down();
     await page.mouse.move(x, y + (edge === "start" ? -32 : 32), { steps: 5 });
     await page.mouse.up();
@@ -88,7 +90,7 @@ test("inset preserves short-event hit bounds and light/dark continuation edges",
   await short.evaluate((node) =>
     node.style.setProperty("--fc-event-inset", "3px"),
   );
-  expect(await short.boundingBox()).toEqual(original);
+  await expect.poll(() => short.boundingBox()).toEqual(original);
   await short.click({ position: { x: 1, y: original!.height / 2 } });
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -96,16 +98,20 @@ test("inset preserves short-event hit bounds and light/dark continuation edges",
     await chooseOption(page, "#theme", theme);
     const ending = page.locator(".fc-continues-after").first();
     const starting = page.locator(".fc-continues-before").first();
-    expect(
-      await ending.evaluate(
-        (node) => getComputedStyle(node, "::before").borderBottomStyle,
-      ),
-    ).toBe("dashed");
-    expect(
-      await starting.evaluate(
-        (node) => getComputedStyle(node, "::before").borderTopStyle,
-      ),
-    ).toBe("dashed");
+    await expect
+      .poll(() =>
+        ending.evaluate(
+          (node) => getComputedStyle(node, "::before").borderBottomStyle,
+        ),
+      )
+      .toBe("dashed");
+    await expect
+      .poll(() =>
+        starting.evaluate(
+          (node) => getComputedStyle(node, "::before").borderTopStyle,
+        ),
+      )
+      .toBe("dashed");
     await expect(page.getByRole("listbox")).toHaveCount(0);
     // Select restores trigger focus asynchronously after its listbox unmounts.
     await expect(page.locator("#theme")).toBeFocused();
